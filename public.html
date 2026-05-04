@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Public Letters</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Allura&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="public-container">
+    <a class="back-link" href="write.html">← Back to Writing</a>
+    <h1>📖 Public Letters</h1>
+    <p class="public-intro">Read letters from the community. Reply anonymously and connect with others.</p>
+    <div id="publicLettersList" style="margin-top: 30px;"></div>
+  </div>
+
+  <script>
+    // Generate random anonymous names
+    const adjectives = ['Thoughtful', 'Curious', 'Brave', 'Peaceful', 'Creative', 'Hopeful', 'Spirited', 'Radiant', 'Kind', 'Wise'];
+    const nouns = ['Dreamer', 'Soul', 'Heart', 'Voice', 'Light', 'Star', 'Reader', 'Writer', 'Wanderer', 'Seeker'];
+
+    function generateAnonName(letterId) {
+      // Consistently generate same name for same letter ID
+      const seed = letterId.split('').reduce((a, b) => {
+        a = ((a << 5) - a) + b.charCodeAt(0);
+        return a & a;
+      }, 0);
+      
+      const adjIdx = Math.abs(seed) % adjectives.length;
+      const nounIdx = Math.abs(Math.floor(seed / adjectives.length)) % nouns.length;
+      const num = Math.abs(seed) % 999;
+      
+      return `${adjectives[adjIdx]} ${nouns[nounIdx]} ${num}`;
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      const now = new Date();
+      const diffMs = now - date;
+      const diffMins = Math.floor(diffMs / 60000);
+      const diffHours = Math.floor(diffMins / 60);
+      const diffDays = Math.floor(diffHours / 24);
+
+      if (diffMins < 1) return 'just now';
+      if (diffMins < 60) return `${diffMins}m ago`;
+      if (diffHours < 24) return `${diffHours}h ago`;
+      if (diffDays < 7) return `${diffDays}d ago`;
+      
+      return date.toLocaleDateString();
+    }
+
+    window.onload = function() {
+      const letters = JSON.parse(localStorage.getItem('letters') || '[]');
+      const replies = JSON.parse(localStorage.getItem('publicReplies') || '[]');
+      const container = document.getElementById('publicLettersList');
+
+      // Filter only public letters
+      const publicLetters = letters.filter(letter => letter.isPublic);
+
+      if (publicLetters.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: #8b4513; padding: 40px;">No public letters yet. Be the first to share one! 💌</p>';
+        return;
+      }
+
+      // Display public letters
+      publicLetters.forEach((letter, idx) => {
+        const letterCard = document.createElement('div');
+        letterCard.className = 'public-letter-card';
+        
+        const anonName = generateAnonName(letter.id);
+        const sealDate = new Date(letter.sealDate);
+        
+        letterCard.innerHTML = `
+          <div class="public-letter-header">
+            <div>
+              <h3 style="margin: 0; color: #5f3c18;">✍️ ${anonName}</h3>
+              <p style="margin: 5px 0 0 0; font-size: 0.9rem; color: #999;">Sealed: ${sealDate.toLocaleDateString()}</p>
+            </div>
+          </div>
+          <div class="public-letter-content">
+            <p>${letter.text}</p>
+          </div>
+          <div class="replies-section" id="replies-${letter.id}"></div>
+          <div class="reply-form">
+            <textarea class="reply-textarea" placeholder="Reply anonymously..." data-letter-id="${letter.id}"></textarea>
+            <button class="reply-btn" onclick="submitReply('${letter.id}')">Post Reply</button>
+          </div>
+        `;
+        
+        container.appendChild(letterCard);
+
+        // Load and display replies for this letter
+        const letterReplies = replies.filter(r => r.letterId === letter.id);
+        const repliesContainer = document.getElementById(`replies-${letter.id}`);
+        
+        if (letterReplies.length > 0) {
+          const repliesHeader = document.createElement('div');
+          repliesHeader.className = 'replies-header';
+          repliesHeader.textContent = `💬 ${letterReplies.length} Reply${letterReplies.length !== 1 ? 'ies' : ''}`;
+          repliesContainer.appendChild(repliesHeader);
+
+          letterReplies.forEach(reply => {
+            const replyDiv = document.createElement('div');
+            replyDiv.className = 'reply-item';
+            replyDiv.innerHTML = `
+              <div class="reply-header">
+                <strong>${reply.author}</strong>
+                <span class="reply-time">${formatDate(reply.timestamp)}</span>
+              </div>
+              <p class="reply-text">${reply.text}</p>
+            `;
+            repliesContainer.appendChild(replyDiv);
+          });
+        }
+      });
+    };
+
+    function submitReply(letterId) {
+      const textarea = document.querySelector(`.reply-textarea[data-letter-id="${letterId}"]`);
+      const replyText = textarea.value.trim();
+
+      if (!replyText) {
+        alert('Please write a reply!');
+        return;
+      }
+
+      // Generate random author name
+      const adjIdx = Math.floor(Math.random() * 10);
+      const nounIdx = Math.floor(Math.random() * 10);
+      const num = Math.floor(Math.random() * 999);
+      const author = `${adjectives[adjIdx]} ${nouns[nounIdx]} ${num}`;
+
+      const reply = {
+        letterId,
+        author,
+        text: replyText,
+        timestamp: new Date().toISOString()
+      };
+
+      let replies = JSON.parse(localStorage.getItem('publicReplies') || '[]');
+      replies.push(reply);
+      localStorage.setItem('publicReplies', JSON.stringify(replies));
+
+      textarea.value = '';
+      
+      // Reload replies section
+      location.reload();
+    }
+  </script>
+</body>
+</html>

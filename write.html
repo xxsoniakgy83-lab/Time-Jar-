@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Write a Letter</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Allura&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="jar-container">
+        <div class="content-left">
+          <h1>Write Your Letter</h1>
+          <div class="note-area">
+            <textarea id="letterText" placeholder="Dear future me..." rows="10"></textarea>
+          </div>
+          <br>
+          <button onclick="sealLetter()">Seal Letter 🫙</button>
+          <button id="viewButton" style="display:none;" onclick="window.location.href='history.html'">View Past Letters</button>
+          <p id="message"></p>
+        </div>
+
+        <div id="jar-wrapper">
+          <div class="jar-glow"></div>
+          <img src="image/jar.png" class="jar" id="jar">
+          <div id="noteParticles"></div>
+          <div id="hearts-container"></div>
+        </div>
+    </div>
+
+    <script>
+function sealLetter() {
+  const letterText = document.getElementById("letterText").value.trim();
+  if (!letterText) {
+    alert("Please write a letter first!");
+    return;
+  }
+
+  document.getElementById("letterText").value = "";
+
+  const letter = {
+    text: letterText,
+    sealDate: new Date().toISOString()
+  };
+
+  let letters = JSON.parse(localStorage.getItem('letters') || '[]');
+  letters.push(letter);
+  localStorage.setItem('letters', JSON.stringify(letters));
+
+  createFoldingNote();
+  createNoteParticles();
+  createFallingHearts();
+
+  document.getElementById("message").innerText =
+    "Your letter has been sealed 🫙";
+  document.getElementById("viewButton").style.display = "block";
+}
+
+function createFoldingNote() {
+  const jarWrapper = document.getElementById("jar-wrapper");
+  const note = document.createElement("div");
+  note.className = "folding-note";
+  note.textContent = "📝";
+  jarWrapper.appendChild(note);
+
+  setTimeout(() => {
+    note.classList.add("drop");
+  }, 50);
+
+  setTimeout(() => {
+    note.remove();
+  }, 1700);
+}
+
+function createNoteParticles() {
+  const container = document.getElementById("noteParticles");
+  for (let i = 0; i < 8; i++) {
+    const particle = document.createElement("div");
+    particle.className = "note-particle";
+    particle.style.left = `${20 + i * 40}px`;
+    particle.style.top = `10px`;
+    particle.style.animationDelay = `${Math.random() * 0.8}s`;
+    container.appendChild(particle);
+    setTimeout(() => particle.remove(), 2200);
+  }
+}
+
+function createFallingHearts() {
+  for (let i = 0; i < 3; i++) {
+    setTimeout(() => {
+      const container = document.getElementById("hearts-container");
+      const heart = document.createElement("div");
+      heart.className = "falling-heart";
+      heart.textContent = "❤️";
+      heart.style.left = `${Math.random() * 260 + 40}px`;
+      container.appendChild(heart);
+      setTimeout(() => heart.remove(), 3000);
+    }, i * 200);
+  }
+}
+
+// Check on page load if there are sealed letters
+window.onload = function() {
+  const letters = JSON.parse(localStorage.getItem('letters') || '[]');
+  if (letters.length > 0) {
+    document.getElementById("viewButton").style.display = "block";
+  }
+};
+</script>
+</body>
+</html>

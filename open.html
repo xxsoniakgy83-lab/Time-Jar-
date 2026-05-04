@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Open Your Letter</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Allura&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="open-screen">
+    <div class="open-card">
+      <h1>Your Letter</h1>
+      <div class="letter-panel" id="letterPanel" style="display:none;">
+        <h2>Past Letter</h2>
+        <p id="letterBody"></p>
+        <div class="share-section">
+          <button id="shareBtn" class="share-btn">Share Publicly 📢</button>
+          <p id="shareStatus"></p>
+        </div>
+      </div>
+      <div id="lockMessage" style="display:none; font-family: 'Georgia', serif; font-size: 1.2rem; color: #4a2d1a; line-height: 1.8;"></div>
+      <a class="open-link" href="history.html">Back to Letter History</a>
+      <a class="open-link" href="public.html" style="margin-left: 10px;">View Public Letters 📖</a>
+    </div>
+  </div>
+
+  <script>
+    const fullMessage = `It's been officially a year! Are you ready to open your past letters and see how much you've changed? Change can be scary. Change can feel scary, even when its good. The concept of being different every year is scary. But whats even scarier, is not changing. Thank you for taking your time in writting letters. - Creator of Time Jar`;
+
+    function typeWriter(text, element, callback) {
+      let index = 0;
+      const interval = setInterval(() => {
+        element.textContent += text[index++] || '';
+        if (index >= text.length) {
+          clearInterval(interval);
+          if (callback) callback();
+        }
+      }, 35);
+    }
+
+    function getQueryIndex() {
+      const params = new URLSearchParams(window.location.search);
+      return Number(params.get('index')) || 0;
+    }
+
+    let currentLetterIndex = -1;
+    let currentLetter = null;
+
+    function togglePublicShare() {
+      if (!currentLetter) return;
+
+      const letters = JSON.parse(localStorage.getItem('letters') || '[]');
+      
+      // Generate unique ID if not present
+      if (!currentLetter.id) {
+        currentLetter.id = 'letter_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+      }
+
+      currentLetter.isPublic = !currentLetter.isPublic;
+      letters[currentLetterIndex] = currentLetter;
+      localStorage.setItem('letters', JSON.stringify(letters));
+
+      const shareBtn = document.getElementById('shareBtn');
+      const shareStatus = document.getElementById('shareStatus');
+      
+      if (currentLetter.isPublic) {
+        shareBtn.textContent = 'Unshare from Public 🔒';
+        shareBtn.classList.add('unshare');
+        shareStatus.textContent = '✓ This letter is now public! Others can read and reply.';
+        shareStatus.style.color = '#2d5016';
+      } else {
+        shareBtn.textContent = 'Share Publicly 📢';
+        shareBtn.classList.remove('unshare');
+        shareStatus.textContent = '✓ This letter is now private.';
+        shareStatus.style.color = '#8b4513';
+      }
+    }
+
+    window.onload = function() {
+      const letters = JSON.parse(localStorage.getItem('letters') || '[]');
+      const index = getQueryIndex();
+      const sortedLetters = letters.sort((a, b) => new Date(b.sealDate) - new Date(a.sealDate));
+      const letter = sortedLetters[index];
+      const letterPanel = document.getElementById('letterPanel');
+      const letterBody = document.getElementById('letterBody');
+      const lockMessage = document.getElementById('lockMessage');
+      const shareBtn = document.getElementById('shareBtn');
+
+      if (!letter) {
+        lockMessage.style.display = 'block';
+        lockMessage.textContent = 'No openable letter found. Return to history and choose a valid letter once it is unlocked.';
+        return;
+      }
+
+      currentLetter = letter;
+      currentLetterIndex = index;
+
+      const sealDate = new Date(letter.sealDate);
+      const diffMs = new Date() - sealDate;
+      const monthsPassed = diffMs / (1000 * 60 * 60 * 24 * 30.44);
+      if (monthsPassed < 12) {
+        lockMessage.style.display = 'block';
+        lockMessage.textContent = 'This letter is still locked. It needs 12 months before it can be opened.';
+        return;
+      }
+
+      // Letter is open, display it
+      letterBody.textContent = letter.text;
+      letterPanel.style.display = 'block';
+      
+      // Set up share button
+      if (letter.isPublic) {
+        shareBtn.textContent = 'Unshare from Public 🔒';
+        shareBtn.classList.add('unshare');
+      }
+      shareBtn.addEventListener('click', togglePublicShare);
+    };
+  </script>
+</body>
+</html>
